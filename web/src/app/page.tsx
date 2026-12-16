@@ -1,7 +1,13 @@
-import { mockCases } from "@/lib/mock-data";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { fetchCases } from "@/lib/api";
+import { CaseItem, mockCases } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -12,10 +18,30 @@ import {
 } from "@/components/ui/table";
 
 export default function Home() {
-  const highRiskCount = mockCases.filter((c) => c.riskLevel === "High").length;
-  const pendingCount = mockCases.filter(
+  const [cases, setCases] = useState<CaseItem[]>(mockCases);
+  const [search, setSearch] = useState("");
+  const [riskFilter, setRiskFilter] = useState<"All" | "High" | "Medium" | "Low">("All");
+
+  useEffect(() => {
+    fetchCases().then((data) => setCases(data));
+  }, []);
+
+  const highRiskCount = cases.filter((c) => c.riskLevel === "High").length;
+  const pendingCount = cases.filter(
     (c) => c.status === "Pending Approval"
   ).length;
+
+  const filteredCases = cases.filter((item) => {
+    const matchesSearch =
+      item.clientName.toLowerCase().includes(search.toLowerCase()) ||
+      item.id.toLowerCase().includes(search.toLowerCase()) ||
+      item.section.toLowerCase().includes(search.toLowerCase());
+
+    const matchesRisk =
+      riskFilter === "All" || item.riskLevel === riskFilter;
+
+    return matchesSearch && matchesRisk;
+  });
 
   return (
     <main className="min-h-screen bg-slate-50 p-8">
@@ -30,7 +56,9 @@ export default function Home() {
               AI-assisted tax notice triage, legal citations, and CA approval queue
             </p>
           </div>
-          <Button>+ Upload Notice (PDF)</Button>
+          <Link href="/upload">
+            <Button>+ Upload Notice (PDF)</Button>
+          </Link>
         </div>
 
         {/* Summary Cards */}
@@ -42,7 +70,7 @@ export default function Home() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{mockCases.length}</div>
+              <div className="text-2xl font-bold">{cases.length}</div>
             </CardContent>
           </Card>
 
@@ -75,8 +103,26 @@ export default function Home() {
 
         {/* Case Queue Table */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Case Queue</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                placeholder="Search client, ID, or section..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-60"
+              />
+              {(["All", "High", "Medium", "Low"] as const).map((level) => (
+                <Button
+                  key={level}
+                  size="sm"
+                  variant={riskFilter === level ? "default" : "outline"}
+                  onClick={() => setRiskFilter(level)}
+                >
+                  {level}
+                </Button>
+              ))}
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -90,35 +136,61 @@ export default function Home() {
                   <TableHead>Risk</TableHead>
                   <TableHead>Assigned CA</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockCases.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.id}</TableCell>
-                    <TableCell>{item.clientName}</TableCell>
-                    <TableCell>{item.queryType}</TableCell>
-                    <TableCell>{item.section}</TableCell>
-                    <TableCell>{item.deadline}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          item.riskLevel === "High"
-                            ? "destructive"
-                            : item.riskLevel === "Medium"
-                            ? "default"
-                            : "secondary"
-                        }
-                      >
-                        {item.riskLevel}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{item.assignedCA}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{item.status}</Badge>
+                {filteredCases.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={9}
+                      className="text-center text-slate-500 py-8"
+                    >
+                      No cases match your search.
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : (
+                  filteredCases.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">
+                        <Link
+                          href={`/cases/${item.id}`}
+                          className="text-blue-600 hover:underline"
+                        >
+                          {item.id}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{item.clientName}</TableCell>
+                      <TableCell>{item.queryType}</TableCell>
+                      <TableCell>{item.section}</TableCell>
+                      <TableCell>{item.deadline}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            item.riskLevel === "High"
+                              ? "destructive"
+                              : item.riskLevel === "Medium"
+                              ? "default"
+                              : "secondary"
+                          }
+                        >
+                          {item.riskLevel}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{item.assignedCA}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{item.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Link href={`/cases/${item.id}`}>
+                          <Button size="sm" variant="outline">
+                            Review
+                          </Button>
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </CardContent>
