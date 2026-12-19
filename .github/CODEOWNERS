@@ -1,0 +1,11 @@
+# Replace with real GitHub usernames
+/backend/app/workflow/        @aarya257
+/backend/app/db/              @aarya257
+/backend/app/api/             @aarya257
+/backend/app/services/ingestion/    @m2-username
+/backend/app/services/query_intel/  @m2-username
+/backend/app/services/retrieval/    @m3-username
+/backend/app/services/risk/         @m4-username
+/backend/app/services/assignment/   @m4-username
+/frontend/                    @m5-username
+/backend/app/schemas/         @aarya257 @m2-username @m3-username @m4-username @m5-username
