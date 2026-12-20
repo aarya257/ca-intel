@@ -90,6 +90,7 @@ python -m venv .venv
 source .venv/Scripts/activate     # Windows Git Bash
 # source .venv/bin/activate       # Mac / Linux
 pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
@@ -98,7 +99,6 @@ When you see `Application startup complete`, open:
 - http://127.0.0.1:8000/health returns `{"status":"ok"}`
 - http://127.0.0.1:8000/docs is the interactive API page
 
-The database tables are created automatically on startup.
 
 ### 4. Try it
 
