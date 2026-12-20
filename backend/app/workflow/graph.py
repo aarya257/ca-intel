@@ -2,6 +2,7 @@ from typing import TypedDict
 from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
+from app.services.llm.client import LLMError, generate
 
 from app.schemas.contracts import CaseReport, Citation, QueryIntel, RiskResult
 from app.services.assignment.matcher import recommend_ca
@@ -26,16 +27,33 @@ def n_query_intel(state: CaseState):
 def n_retrieve(state: CaseState):
     return {"citations": retrieve(state["query_text"])}
 
+SYSTEM_PROMPT = (
+    "You are an assistant for Chartered Accountants in India. Answer ONLY using the "
+    "numbered sources provided. After each claim, cite its source like [1]. If the "
+    "sources do not contain the answer, reply exactly: INSUFFICIENT_INFORMATION. "
+    "Do not give advice beyond the sources. Keep the answer under 150 words."
+)
 
 def n_draft_answer(state: CaseState):
-    # STUB: later this calls the LLM with the retrieved citations as context
-    intel = state["intel"]
-    return {"answer": f"(stub) This looks like a {intel.category} query, section {intel.section}."}
+    citations = state.get("citations") or []
+    if not citations:
+        return {"answer": ""}  # the guardrail node handles this case
+
+    sources = "\n".join(
+        f"[{i}] {c.source}, {c.section or ''}: {c.snippet}"
+        for i, c in enumerate(citations, start=1)
+    )
+    prompt = f"Sources:\n{sources}\n\nClient query: {state['query_text']}"
+    try:
+        answer = generate(prompt, SYSTEM_PROMPT)
+    except LLMError as e:
+        return {"answer": f"LLM unavailable ({e}). Routed to a CA for review."}
+    return {"answer": answer}
 
 
 def n_guardrail(state: CaseState):
-    # Rule: no sources means no answer. Route to a human CA instead.
-    if not state.get("citations"):
+    answer = state.get("answer", "")
+    if not state.get("citations") or not answer or "INSUFFICIENT_INFORMATION" in answer:
         return {"answer": "Insufficient information to answer. Routed to a CA for review."}
     return {}
 
