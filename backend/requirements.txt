@@ -11,4 +11,6 @@ pytest
 pydantic-settings
 langgraph
 httpx
+lightgbm
+numpy
 PyMuPDF
