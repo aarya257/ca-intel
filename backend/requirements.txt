@@ -6,8 +6,6 @@ alembic
 psycopg[binary]
 python-dotenv
 pytest
-
-
 pydantic-settings
 langgraph
 rank-bm25
@@ -16,3 +14,7 @@ pypdf
 pillow
 fonttools
 pgvector
+httpx
+lightgbm
+numpy
+PyMuPDF
