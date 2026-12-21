@@ -222,3 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+/data/raw/
+/data/processed/legal_pages.json
+/data/processed/legal_metadata.json
+/data/processed/

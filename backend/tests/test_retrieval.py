@@ -1,6 +1,5 @@
 import unittest
-from app.services.retrieval.search import retrieve
-
+from app.services.retrieval.prototype_search import retrieve
 
 class TestRetrieval(unittest.TestCase):
 
