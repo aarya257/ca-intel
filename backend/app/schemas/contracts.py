@@ -2,13 +2,14 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class QueryIntel(BaseModel):
     category: Literal["notice", "itr", "tds", "other"]
     notice_type: str | None = None
     section: str | None = None
+    sections: list[str] = Field(default_factory=list)
     tax_year: str | None = None
     deadline: date | None = None
     amount: Decimal | None = None
